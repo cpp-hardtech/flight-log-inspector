@@ -10,4 +10,11 @@ if(BUILD_TESTING)
     -DEXPECTED_STATUS=0 "-DEXPECTED_OUTPUT=nav_state: 0, armed_state: 2"
     -P ${PROJECT_SOURCE_DIR}/tests/check_cli.cmake
   )
+  # Writer-generated fixture with two capture_note fragments at EOF.
+  add_test(NAME streamed-example-final-multi-info COMMAND ${CMAKE_COMMAND}
+    -DCLI=$<TARGET_FILE:ulog_streamed_parsing>
+    -DARGUMENT=${PROJECT_SOURCE_DIR}/tests/log_files/final_multi_info.ulg
+    -DEXPECTED_STATUS=0 "-DEXPECTED_OUTPUT=Info message: capture_note"
+    -P ${PROJECT_SOURCE_DIR}/tests/check_cli.cmake
+  )
 endif()
