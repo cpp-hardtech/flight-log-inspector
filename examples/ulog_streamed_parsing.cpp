@@ -4,8 +4,8 @@
  ****************************************************************************/
 
 #include <cinttypes>
+#include <cstdio>
 #include <fstream>
-#include <iostream>
 #include <string>
 #include <flight_log/data_container.hpp>
 #include <flight_log/reader.hpp>
@@ -61,8 +61,11 @@ class ULogDataHandler : public flight_log::DataContainer {
 
   void error(const std::string& msg, bool is_recoverable) override
   {
+    DataContainer::error(msg, is_recoverable);
     printf("Parsing error: %s\n", msg.c_str());
   }
+
+  void finish() { finishCurrentMultiMessage(); }
 
   void headerComplete() override { flight_log::DataContainer::headerComplete(); }
 
@@ -163,28 +166,35 @@ int main(int argc, char** argv)
     printf("Usage: %s <file.ulg>\n", argv[0]);
     return -1;
   }
-  FILE* file = fopen(argv[1], "rb");
+  std::ifstream file(argv[1], std::ios::binary);
   if (!file) {
     printf("opening file failed\n");
     return -1;
   }
   uint8_t buffer[4096];
-  int bytes_read;
   const auto data_container = std::make_shared<ULogDataHandler>();
   flight_log::Reader reader{data_container};
-  while ((bytes_read = fread(buffer, 1, sizeof(buffer), file)) > 0) {
-    try {
-      reader.readChunk(buffer, bytes_read);
-    } catch (const flight_log::ExceptionBase& exception) {
-      printf("Failed to parse ulog file: %s\n", exception.what());
+  try {
+    while (file && !data_container->hadFatalError()) {
+      file.read(reinterpret_cast<char*>(buffer), sizeof(buffer));
+      if (const auto bytes_read = file.gcount(); bytes_read > 0) {
+        reader.readChunk(buffer, static_cast<int>(bytes_read));
+      }
+    }
+    if (file.bad()) {
+      printf("reading file failed\n");
       return -1;
     }
-    if (data_container->hadFatalError()) {
-      printf("Failed to parse ulog file\n");
-      return -1;
-    }
+    reader.finish();
+  } catch (const flight_log::ExceptionBase& exception) {
+    printf("Failed to parse ulog file: %s\n", exception.what());
+    return -1;
   }
-  fclose(file);
+  if (data_container->hadFatalError()) {
+    printf("Failed to parse ulog file\n");
+    return -1;
+  }
+  data_container->finish();
 
   return 0;
 }
