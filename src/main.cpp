@@ -793,11 +793,16 @@ int main(int argc, char** argv)
                          "       flight-log-inspector diff-params <before.ulg> <after.ulg>\n"
                          "       flight-log-inspector check <file.ulg> [--json] [--max-dropout-ms N]\n"
                          "         [--min-samples TOPIC N [--instance N]]\n";
-  if (argc == 2 && std::string_view(argv[1]) == "--help") {
+  const std::string_view first = argc > 1 ? argv[1] : "";
+  if (argc == 2 && first == "--help") {
     std::fputs(usage, stdout);
     return 0;
   }
-  if (argc > 2 && std::string_view(argv[1]) == "check") {
+  if (first == "check") {
+    if (argc < 3) {
+      std::fputs(usage, stderr);
+      return 2;
+    }
     try {
       const auto policy = parseQualityPolicy(argc, argv);
       if (!policy) {
@@ -810,7 +815,7 @@ int main(int argc, char** argv)
       return 1;
     }
   }
-  if (argc > 2 && std::string_view(argv[1]) == "diff-params") {
+  if (first == "diff-params") {
     if (argc != 4) {
       std::fputs(usage, stderr);
       return 2;
@@ -822,7 +827,7 @@ int main(int argc, char** argv)
       return 1;
     }
   }
-  if (argc > 2 && std::string_view(argv[1]) == "export-topic") {
+  if (first == "export-topic") {
     if (argc < 4 || (argc - 4) % 2 != 0) {
       std::fputs(usage, stderr);
       return 2;
@@ -838,7 +843,6 @@ int main(int argc, char** argv)
       return 1;
     }
   }
-  const std::string_view first = argc > 1 ? argv[1] : "";
   const std::string_view second = argc > 2 ? argv[2] : "";
   const bool json_summary = (first == "--json" && second == "--summary-only") ||
                             (first == "--summary-only" && second == "--json");
