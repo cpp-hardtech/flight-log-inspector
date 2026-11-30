@@ -675,6 +675,7 @@ struct ExportOptions {
   int instance = 0;
   uint64_t start_us = 0;
   uint64_t end_us = std::numeric_limits<uint64_t>::max();
+  std::vector<std::string> columns;
 };
 
 bool parseExportOptions(int argc, char** argv, ExportOptions& options)
@@ -682,6 +683,14 @@ bool parseExportOptions(int argc, char** argv, ExportOptions& options)
   for (int i = 4; i < argc; i += 2) {
     const std::string_view option = argv[i];
     const std::string_view text = argv[i + 1];
+    if (option == "--column") {
+      if (text.empty()) {
+        std::fputs("--column requires a name\n", stderr);
+        return false;
+      }
+      options.columns.emplace_back(text);
+      continue;
+    }
     uint64_t number = 0;
     const auto end = text.data() + text.size();
     const auto parsed = std::from_chars(text.data(), end, number);
@@ -730,6 +739,22 @@ int exportTopic(const char* path, const char* topic, const ExportOptions& option
 
   std::vector<CsvColumn> columns;
   addCsvColumns(*subscription.format(), "", {}, columns);
+  if (!options.columns.empty()) {
+    std::vector<CsvColumn> selected_columns;
+    selected_columns.reserve(options.columns.size());
+    for (const auto& name : options.columns) {
+      const auto column =
+          std::find_if(columns.begin(), columns.end(),
+                       [&name](const CsvColumn& item) { return item.name == name; });
+      if (column == columns.end()) {
+        std::fprintf(stderr, "%s: Column '%s' not found in topic '%s' instance %d\n", path,
+                     name.c_str(), topic, options.instance);
+        return 1;
+      }
+      selected_columns.push_back(*column);
+    }
+    columns = std::move(selected_columns);
+  }
   for (std::size_t i = 0; i < columns.size(); ++i) {
     if (i != 0) {
       std::cout << ',';
@@ -764,7 +789,7 @@ int main(int argc, char** argv)
   constexpr auto usage = "Usage: flight-log-inspector [--json] [--summary-only] <file.ulg>\n"
                          "       flight-log-inspector --parameter-changes <file.ulg>\n"
                          "       flight-log-inspector export-topic <file.ulg> <topic>\n"
-                         "         [--instance N] [--start-us N] [--end-us N]\n"
+                         "         [--instance N] [--start-us N] [--end-us N] [--column NAME]...\n"
                          "       flight-log-inspector diff-params <before.ulg> <after.ulg>\n"
                          "       flight-log-inspector check <file.ulg> [--json] [--max-dropout-ms N]\n"
                          "         [--min-samples TOPIC N [--instance N]]\n";

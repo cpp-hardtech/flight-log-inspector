@@ -133,6 +133,11 @@ fields in schema order, with indexed columns for arrays, dotted names for nested
 one text column for each character array. Padding fields are omitted. A window without samples
 still writes the header.
 
+Repeat `--column NAME` to export just the named columns in the supplied order.
+Use the exact names from the full CSV header. Quote names with brackets in shell commands,
+for example `--column timestamp --column 'gyro_rad[0]'`. Unknown names are reported
+before any CSV is written.
+
 ## Contributing and license
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). The project is distributed under the BSD 3-Clause

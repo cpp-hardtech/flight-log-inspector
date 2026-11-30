@@ -36,3 +36,35 @@ execute_process(COMMAND "${CLI}" export-topic "${LOG}" sensor_combined
 if(NOT status STREQUAL "2" OR NOT output STREQUAL "" OR NOT error MATCHES "--start-us.*--end-us")
   message(FATAL_ERROR "Reversed time range was accepted (exit ${status})\n${error}")
 endif()
+
+function(check_selected_columns expected_status expected_output error_pattern topic)
+  execute_process(COMMAND "${CLI}" export-topic "${LOG}" "${topic}" ${ARGN}
+    RESULT_VARIABLE status OUTPUT_VARIABLE output ERROR_VARIABLE error
+  )
+  if(NOT status STREQUAL expected_status OR NOT output STREQUAL expected_output
+     OR NOT error MATCHES "${error_pattern}")
+    message(FATAL_ERROR "Unexpected projected CSV (exit ${status})\n${output}${error}")
+  endif()
+endfunction()
+
+check_selected_columns(0
+  "gyro_rad[0],timestamp\n0.0015724377,20488019\n0.00342134805,20492907\n"
+  "^$" sensor_combined
+  --start-us 20488019 --column "gyro_rad[0]" --end-us 20492907 --column timestamp)
+
+string(REPEAT "0\n" 8 nested_values)
+check_selected_columns(0 "heartbeats[3].system_id\n${nested_values}" "^$" telemetry_status
+  --instance 1 --column "heartbeats[3].system_id")
+
+check_selected_columns(0 "gyro_rad[0]\n" "^$" sensor_combined
+  --column "gyro_rad[0]" --start-us 0 --end-us 1)
+
+check_selected_columns(1 "" "Column 'unknown' not found.*sensor_combined.*0" sensor_combined
+  --column timestamp --column unknown)
+
+execute_process(COMMAND "${CLI}" export-topic "${LOG}" sensor_combined --column ""
+  RESULT_VARIABLE status OUTPUT_VARIABLE output ERROR_VARIABLE error
+)
+if(NOT status STREQUAL "2" OR NOT output STREQUAL "" OR NOT error MATCHES "--column requires a name")
+  message(FATAL_ERROR "Empty column name was accepted (exit ${status})\n${error}")
+endif()
