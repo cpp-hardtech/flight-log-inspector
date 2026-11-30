@@ -83,6 +83,16 @@ defaults, and parsing diagnostics.
 Combine `--summary-only` and `--json` in either order to emit the summary using JSON
 schema version 1. Counts and diagnostics use the same parsing behavior as the text summary.
 
+## Export logging dropouts
+
+```sh
+./install/bin/flight-log-inspector export-dropouts tests/log_files/sample.ulg > dropouts.csv
+```
+
+The CSV contains `dropout_index,duration_ms` with one row per dropout in recording order.
+Indices start at zero. Recordings with no dropouts produce only the header. The command
+scans the log without storing topic samples. Parsing warnings go to standard error.
+
 ## Check a recording in CI
 
 ```sh

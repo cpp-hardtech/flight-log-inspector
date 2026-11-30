@@ -12,6 +12,11 @@ add_test(NAME cli-export-topic COMMAND ${CMAKE_COMMAND}
   -DLOG=${CMAKE_CURRENT_SOURCE_DIR}/log_files/sample_log_small.ulg
   -P ${CMAKE_CURRENT_SOURCE_DIR}/check_export_topic.cmake
 )
+add_test(NAME cli-export-dropouts COMMAND ${CMAKE_COMMAND}
+  -DCLI=$<TARGET_FILE:flight-log-inspector>
+  -DLOG_DIR=${CMAKE_CURRENT_SOURCE_DIR}/log_files
+  -P ${CMAKE_CURRENT_SOURCE_DIR}/check_export_dropouts.cmake
+)
 add_test(NAME cli-summary COMMAND ${CMAKE_COMMAND}
   -DCLI=$<TARGET_FILE:flight-log-inspector>
   -DARGUMENT=${CMAKE_CURRENT_SOURCE_DIR}/log_files/sample_log_small.ulg
