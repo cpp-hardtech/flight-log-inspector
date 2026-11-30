@@ -264,6 +264,18 @@ int finishReport(int status, const char* subject, const char* description)
 
 using StorageConfig = flight_log::DataContainer::StorageConfig;
 
+class DropoutExportData final : public flight_log::DataContainer {
+ public:
+  DropoutExportData() : DataContainer(StorageConfig::Header) {}
+
+  void dropout(const flight_log::Dropout& item) override { _durations_ms.push_back(item.durationMs()); }
+
+  const std::vector<uint16_t>& durationsMs() const { return _durations_ms; }
+
+ private:
+  std::vector<uint16_t> _durations_ms;
+};
+
 class ParameterUpdateContainer final : public flight_log::DataContainer {
  public:
   ParameterUpdateContainer() : DataContainer(StorageConfig::Header) {}
@@ -471,6 +483,21 @@ int compareParameters(const char* before_path, const char* after_path)
   }
   if (!changed) {
     std::puts("No initial parameter differences.");
+  }
+  return 0;
+}
+
+int exportDropouts(const char* path)
+{
+  const auto data = std::make_shared<DropoutExportData>();
+  if (!readLog(path, data, false)) {
+    return 1;
+  }
+
+  std::puts("dropout_index,duration_ms");
+  const auto& durations = data->durationsMs();
+  for (std::size_t i = 0; i < durations.size(); ++i) {
+    std::printf("%zu,%u\n", i, static_cast<unsigned int>(durations[i]));
   }
   return 0;
 }
@@ -787,6 +814,7 @@ int exportTopic(const char* path, const char* topic, const ExportOptions& option
 int main(int argc, char** argv)
 {
   constexpr auto usage = "Usage: flight-log-inspector [--json] [--summary-only] <file.ulg>\n"
+                         "       flight-log-inspector export-dropouts <file.ulg>\n"
                          "       flight-log-inspector --parameter-changes <file.ulg>\n"
                          "       flight-log-inspector export-topic <file.ulg> <topic>\n"
                          "         [--instance N] [--start-us N] [--end-us N] [--column NAME]...\n"
@@ -849,7 +877,8 @@ int main(int argc, char** argv)
   const bool json = json_summary || first == "--json";
   const bool summary_only = json_summary || first == "--summary-only";
   const bool parameter_changes = first == "--parameter-changes";
-  const bool has_mode = json || parameter_changes || summary_only;
+  const bool export_dropouts = first == "export-dropouts";
+  const bool has_mode = json || parameter_changes || summary_only || export_dropouts;
   const int path_index = json_summary ? 3 : (has_mode ? 2 : 1);
   if (argc != path_index + 1) {
     std::fputs(usage, stderr);
@@ -857,6 +886,9 @@ int main(int argc, char** argv)
   }
   const char* path = argv[path_index];
   try {
+    if (export_dropouts) {
+      return finishReport(exportDropouts(path), path, "dropout CSV");
+    }
     return finishReport(inspectLog(path, json, summary_only, parameter_changes), path,
                         parameter_changes ? "parameter updates" : "log report");
   } catch (const std::exception& error) {
