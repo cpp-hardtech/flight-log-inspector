@@ -37,6 +37,9 @@ reader can process chunks incrementally for large logs. Call `Reader::finish()` 
 chunk to report incomplete input. Logs with appended data segments
 may yield partial results.
 
+To inspect a file named `check`, `diff-params`, or `export-topic`, pass a path with a
+directory component, such as `./check`.
+
 The text report groups default parameters by category. The latest logged value for each
 parameter appears under its system or current setup category, separately from initial values.
 
