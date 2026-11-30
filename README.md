@@ -99,6 +99,14 @@ The command reports the observed value and configured threshold for each check. 
 0 means all checks passed, 3 means a policy failed, and 2 means invalid arguments.
 Status 1 indicates a file error, a parsing error or warning, or a report write failure.
 
+Add `--json` after the log path for a single quality report with `schema_version` set to 1,
+an overall `passed` boolean, and a `checks` array. The `kind` field identifies each
+check as `max_dropout` or `min_samples`. A `max_dropout` entry
+contains `observed_ms` and `limit_ms`. A `min_samples` entry contains `topic`,
+`instance`, `present`, `observed_samples`, and `minimum_samples`. Each entry
+has a `passed` boolean. JSON is emitted for evaluated checks, including policy
+failures. File, parsing, and usage diagnostics go to standard error.
+
 ## C++ library
 
 Point `CMAKE_PREFIX_PATH` to the installation directory, then link the library in your project.
