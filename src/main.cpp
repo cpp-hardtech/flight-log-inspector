@@ -824,7 +824,7 @@ int main(int argc, char** argv)
   const std::string_view first = argc > 1 ? argv[1] : "";
   if (argc == 2 && first == "--help") {
     std::fputs(usage, stdout);
-    return 0;
+    return finishReport(0, "flight-log-inspector", "help text");
   }
   if (first == "check") {
     if (argc < 3) {

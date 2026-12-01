@@ -92,6 +92,11 @@ add_test(NAME cli-json-empty-input COMMAND ${CMAKE_COMMAND}
 )
 
 if(EXISTS "/dev/full")
+  add_test(NAME cli-help-output-failure COMMAND ${CMAKE_COMMAND}
+    -DCLI=$<TARGET_FILE:flight-log-inspector> -DARGUMENT=--help
+    -DOUTPUT_PATH=/dev/full -DEXPECTED_STATUS=1 "-DEXPECTED_ERROR=Cannot write help text"
+    -P ${cli_tests}
+  )
   add_test(NAME cli-text-output-failure COMMAND ${CMAKE_COMMAND}
     -DCLI=$<TARGET_FILE:flight-log-inspector>
     -DARGUMENT=${CMAKE_CURRENT_SOURCE_DIR}/log_files/sample_log_small.ulg
